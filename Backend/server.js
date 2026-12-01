@@ -293,6 +293,17 @@ app.get("/api/check-files", (req, res) => {
   });
 });
 
+// Handle malformed JSON request bodies with a clear API response.
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+    return res.status(400).json({
+      error: "Invalid JSON in request body."
+    });
+  }
+
+  return next(err);
+});
+
 // Return JSON for unknown API endpoints.
 // Keep this AFTER all specific API routes.
 app.use("/api", (req, res) => {
