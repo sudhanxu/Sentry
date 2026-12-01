@@ -13,18 +13,6 @@ app.use(express.json({ limit: "100kb" }));
 app.use(express.static(FRONTEND_PATH));
 
 
-app.get("/api/check-analyzer", (req, res) => {
-    const fs = require("fs");
-
-    res.json({
-        frontendPath: FRONTEND_PATH,
-        analyzerExists: fs.existsSync(
-            path.join(FRONTEND_PATH, "analyzer.html")
-        )
-    });
-});
-
-
 app.get("/", (req, res) => {
   res.sendFile(path.join(FRONTEND_PATH, "mp.html"));
 });
