@@ -97,12 +97,10 @@ function analyzeEmail({ sender, subject, message }) {
   const urlMatches = message.match(/https?:\/\/[^\s<>"']+/gi) || [];
 
   if (urlMatches.length > 0) {
-    const points = Math.min(15, urlMatches.length * 5);
-    score += points;
     addFinding(
       findings,
       "Links detected",
-      points,
+      0,
       `Found ${urlMatches.length} URL(s). Inspect the destination before opening any link.`
     );
   }
@@ -151,18 +149,6 @@ function analyzeEmail({ sender, subject, message }) {
     );
   }
 
-  // Check for a malformed sender address.
-  const senderPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!senderPattern.test(sender)) {
-    score += 10;
-    addFinding(
-      findings,
-      "Unusual sender address",
-      10,
-      "The sender address does not match the expected email-address format."
-    );
-  }
-
   // A basic mismatch signal, not proof of spoofing.
   const senderDomain = (sender.split("@")[1] || "").toLowerCase();
   const externalDomains = new Set();
@@ -179,11 +165,10 @@ function analyzeEmail({ sender, subject, message }) {
   }
 
   if (senderDomain && externalDomains.size > 0) {
-    score += 10;
     addFinding(
       findings,
       "External link domain",
-      10,
+      0,
       "At least one link uses a domain different from the sender's domain. This can be normal, but verify unexpected links."
     );
   }
@@ -252,6 +237,13 @@ app.post("/api/analyze", (req, res) => {
 
   if (cleanSender.length > 254) {
     return res.status(400).json({ error: "Sender address is too long." });
+  }
+
+  const senderPattern = /^[^\s@]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
+  if (!senderPattern.test(cleanSender)) {
+    return res.status(400).json({
+      error: "Please enter a valid sender email address."
+    });
   }
 
   if (cleanSubject.length > 500) {
