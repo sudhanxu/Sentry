@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScamShield | Dashboard</title>
+  <link rel="stylesheet" href="mp.css">
+  <script src="mp.js" defer></script>
+</head>
+<body data-page="dashboard">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <a class="brand" href="/mp.html">
+        <span class="brand-icon">S</span>
+        <span>ScamShield<small>Email Security</small></span>
+      </a>
+
+      <p class="nav-label">WORKSPACE</p>
+      <nav class="navigation">
+        <a class="nav-link active" href="/mp.html" aria-current="page">
+          <span>▦</span> Dashboard
+        </a>
+        <a class="nav-link" href="analyzer.html">
+          <span>⌕</span> Email Analyzer
+        </a>
+        <a class="nav-link" href="scan.html">
+          <span>◷</span> Scan History
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="security-note">
+          <span class="status-dot"></span>
+          <div><strong>Security status</strong><small>Analyzer ready to use</small></div>
+        </div>
+        <p class="sidebar-foot">ScamShield © 2026</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">WORKSPACE / OVERVIEW</p>
+          <h1>Dashboard</h1>
+        </div>
+        <a class="button button-primary" href="/analyzer.html">＋ New scan</a>
+      </header>
+
+      <section class="welcome-panel">
+        <div class="welcome-copy">
+          <span class="welcome-tag">YOUR EMAIL SECURITY CENTER</span>
+          <h2>Stay one step ahead of suspicious emails.</h2>
+          <p>Analyze suspicious messages, identify common phishing signals, and review your scan activity in one place.</p>
+          <a class="button button-light" href="/analyzer.html">Analyze an email <span>→</span></a>
+        </div>
+        <div class="shield-art" aria-hidden="true">
+          <div class="shield-ring">✓</div>
+          <span class="orbit orbit-one"></span>
+          <span class="orbit orbit-two"></span>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <div><h2>Security overview</h2><p>Your browser-saved scan statistics</p></div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-top"><span>Total scans</span><span class="stat-icon blue">⌕</span></div>
+            <p class="stat-value" id="totalScans">0</p>
+            <p class="stat-caption">All recorded scans</p>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Potential threats</span><span class="stat-icon red">!</span></div>
+            <p class="stat-value" id="threatScans">0</p>
+            <p class="stat-caption">Medium and high risk</p>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>High risk</span><span class="stat-icon orange">⚠</span></div>
+            <p class="stat-value" id="highScans">0</p>
+            <p class="stat-caption">Requires careful review</p>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Low risk</span><span class="stat-icon green">✓</span></div>
+            <p class="stat-value" id="lowScans">0</p>
+            <p class="stat-caption">Fewer signals detected</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <div><h2>Recent scans</h2><p>Your latest email analysis results</p></div>
+          <a class="text-link" href="/scan.html">View all scans →</a>
+        </div>
+        <div class="table-card">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Email subject</th><th>Sender</th><th>Risk level</th><th>Score</th><th>Date</th></tr></thead>
+              <tbody id="recentScans">
+                <tr><td colspan="5" class="empty-state">No scans yet. Analyze an email to get started.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <footer class="page-footer">ScamShield helps identify suspicious email patterns. Always verify important messages independently.</footer>
+    </main>
+  </div>
+</body>
+</html>

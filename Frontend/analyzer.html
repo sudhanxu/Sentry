@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScamShield | Email Analyzer</title>
+    <link rel="stylesheet" href="/mp.css">
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="/mp.js" defer></script>
+</head>
+
+<body data-page="analyzer">
+    <header class="topbar">
+        <div class="brand">
+            <h1>ScamShield</h1>
+            <p>Email Threat Detection</p>
+        </div>
+
+        <nav>
+            <a href="/mp.html">Dashboard</a>
+            <a href="/analyzer.html" aria-current="page">Analyzer</a>
+            <a href="/scan.html">Scan History</a>
+        </nav>
+    </header>
+
+    <main class="page-container">
+        <section class="page-heading">
+            <h2>Email Analyzer</h2>
+            <p>Check an email for suspicious wording, links, and possible scam indicators.</p>
+        </section>
+
+        <div class="analyzer-layout">
+            <section class="panel analyzer-form-panel">
+                <h3>Analyze an email</h3>
+
+                <form id="analyzeForm">
+                    <div class="form-group">
+                        <label for="sender">Sender email address</label>
+                        <input
+                            type="email"
+                            id="sender"
+                            name="sender"
+                            placeholder="example@company.com"
+                            maxlength="254"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="subject">Email subject</label>
+                        <input
+                            type="text"
+                            id="subject"
+                            name="subject"
+                            placeholder="Enter the email subject"
+                            maxlength="500"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="message">Email message</label>
+                        <textarea
+                            id="message"
+                            name="message"
+                            placeholder="Paste the email text here..."
+                            maxlength="50000"
+                            rows="9"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <p id="formStatus" role="status" aria-live="polite"></p>
+
+                    <div class="form-actions">
+                        <button type="submit" id="analyzeButton">
+                            Analyze Email
+                        </button>
+
+                        <button type="button" id="clearForm">
+                            Clear
+                        </button>
+                    </div>
+                </form>
+
+                    <div class="form-group">
+    <h3>Analyze from Screenshot / Image</h3>
+    <p>Upload a screenshot of a suspicious email, SMS, or webpage.</p>
+
+    <label for="screenshotInput">Choose an image</label>
+    <input
+        type="file"
+        id="screenshotInput"
+        accept="image/png,image/jpeg,image/webp"
+    >
+
+    <img
+        id="screenshotPreview"
+        alt="Selected screenshot preview"
+        hidden
+        style="max-width:100%; max-height:300px; margin-top:12px; border-radius:8px;"
+    >
+
+    <button type="button" id="extractScreenshotButton">
+        Extract Text from Image
+    </button>
+
+    <p id="screenshotStatus" role="status" aria-live="polite"></p>
+</div>
+
+            </section>
+
+            <section class="panel analyzer-result-panel">
+                <h3>Analysis Result</h3>
+
+                <div id="resultPlaceholder">
+                    <p>Your analysis results will appear here after you submit an email.</p>
+                </div>
+
+                <div id="resultContent" hidden>
+                    <div class="result-summary">
+                        <span id="riskBadge">Low Risk</span>
+                        <h4 id="riskSummary">Analysis complete</h4>
+                        <p>Risk score: <strong id="riskScore">0/100</strong></p>
+
+                        <div
+                            class="score-track"
+                            role="progressbar"
+                            aria-label="Email risk score"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            aria-valuenow="0"
+                            id="scoreTrack"
+                        >
+                            <div id="scoreBar" class="score-bar"></div>
+                        </div>
+                    </div>
+
+                    <h4>Warnings and findings</h4>
+                    <ul id="warningList"></ul>
+
+                    <h4>Recommended actions</h4>
+                    <ul id="adviceList"></ul>
+
+                    <p id="resultNotice"></p>
+
+                    <button type="button" id="newScanButton">
+                        Analyze Another Email
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+</body>
+</html>
