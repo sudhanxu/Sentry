@@ -13,10 +13,23 @@ app.use(express.json({ limit: "100kb" }));
 app.use(express.static(FRONTEND_PATH));
 
 
+app.get("/api/check-analyzer", (req, res) => {
+    const fs = require("fs");
+
+    res.json({
+        frontendPath: FRONTEND_PATH,
+        analyzerExists: fs.existsSync(
+            path.join(FRONTEND_PATH, "analyzer.html")
+        )
+    });
+});
+
+// Dashboard.
 app.get("/", (req, res) => {
   res.sendFile(path.join(FRONTEND_PATH, "mp.html"));
 });
 
+// Backend health check.
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
@@ -25,6 +38,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Suspicious phrases.
 const SUSPICIOUS_PHRASES = [
   "verify your account",
   "urgent action required",
@@ -32,17 +46,35 @@ const SUSPICIOUS_PHRASES = [
   "your account will be suspended",
   "confirm your password",
   "send your password",
-  "you have won",
-  "claim your reward",
+  "send us your password",
+  "share your password",
+  "provide your password",
+  "share your otp",
+  "send your otp",
+  "send us your otp",
   "one-time password",
   "unusual activity detected",
   "account will be closed",
+  "permanent account closure",
+  "permanent account suspension",
   "update your payment information",
   "avoid immediate suspension",
   "limited time offer",
-  "act now"
+  "act now",
+  "claim your prize",
+  "cash prize",
+  "processing fee",
+  "registration fee",
+  "selected to receive",
+  "verify your identity",
+  "confirm your identity",
+  "account access will be blocked",
+  "failure to act",
+  "suspicious activity",
+  "unusual login activity"
 ];
 
+// Urgency phrases.
 const URGENCY_PHRASES = [
   "immediately",
   "urgent",
@@ -51,9 +83,17 @@ const URGENCY_PHRASES = [
   "expires today",
   "final warning",
   "act now",
-  "last chance"
+  "last chance",
+  "limited time",
+  "without delay",
+  "as soon as possible",
+  "permanently suspended",
+  "immediate action",
+  "respond immediately"
 ];
 
+
+// Financial phrases.
 const FINANCIAL_PHRASES = [
   "wire transfer",
   "bank details",
@@ -64,20 +104,31 @@ const FINANCIAL_PHRASES = [
   "send money",
   "refund processing",
   "payment information",
-  "bitcoin"
+  "bitcoin",
+  "processing fee",
+  "registration fee",
+  "claim your reward",
+  "cash prize",
+  "transfer money",
+  "pay a fee",
+  "advance payment",
+  "financial information",
+  "bank account details"
 ];
+
 
 function addFinding(findings, title, points, message) {
   findings.push({ title, points, message });
 }
 
+// Original rule-based email analysis.
 function analyzeEmail({ sender, subject, message }) {
   const fullText = `${subject}\n${message}`.toLowerCase();
   const findings = [];
 
   let score = 0;
 
-  // Look for configured suspicious phrases.
+  // Look for suspicious phrases.
   const matchedPhrases = SUSPICIOUS_PHRASES.filter(phrase =>
     fullText.includes(phrase)
   );
@@ -85,6 +136,7 @@ function analyzeEmail({ sender, subject, message }) {
   if (matchedPhrases.length > 0) {
     const points = Math.min(30, matchedPhrases.length * 10);
     score += points;
+
     addFinding(
       findings,
       "Suspicious wording",
@@ -93,10 +145,12 @@ function analyzeEmail({ sender, subject, message }) {
     );
   }
 
-  // Count URLs and check for raw IP-address URLs.
+  // Count URLs.
   const urlMatches = message.match(/https?:\/\/[^\s<>"']+/gi) || [];
 
   if (urlMatches.length > 0) {
+    const points = Math.min(15, urlMatches.length * 5);
+    score += points;
     addFinding(
       findings,
       "Links detected",
@@ -105,11 +159,13 @@ function analyzeEmail({ sender, subject, message }) {
     );
   }
 
+  // Check for raw IP-address URLs.
   const ipUrlPattern =
     /https?:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:[/?#][^\s<>"']*)?/i;
 
   if (ipUrlPattern.test(message)) {
     score += 25;
+
     addFinding(
       findings,
       "IP-address link",
@@ -124,11 +180,13 @@ function analyzeEmail({ sender, subject, message }) {
   );
 
   if (urgencyMatches.length > 0) {
-    score += Math.min(15, urgencyMatches.length * 5);
+    const points = Math.min(15, urgencyMatches.length * 5);
+    score += points;
+
     addFinding(
       findings,
       "Urgent language",
-      Math.min(15, urgencyMatches.length * 5),
+      points,
       `Urgency-related wording detected: ${urgencyMatches.join(", ")}.`
     );
   }
@@ -141,6 +199,7 @@ function analyzeEmail({ sender, subject, message }) {
   if (financialMatches.length > 0) {
     const points = Math.min(15, financialMatches.length * 5);
     score += points;
+
     addFinding(
       findings,
       "Financial wording",
@@ -149,13 +208,26 @@ function analyzeEmail({ sender, subject, message }) {
     );
   }
 
-  // A basic mismatch signal, not proof of spoofing.
+  // Check for a malformed sender address.
+  const senderPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!senderPattern.test(sender)) {
+    score += 10;
+    addFinding(
+      findings,
+      "Unusual sender address",
+      10,
+      "The sender address does not match the expected email-address format."
+    );
+  }
+
+  // Check for sender and link domain mismatch.
   const senderDomain = (sender.split("@")[1] || "").toLowerCase();
   const externalDomains = new Set();
 
   for (const url of urlMatches) {
     try {
       const domain = new URL(url).hostname.toLowerCase();
+
       if (domain && senderDomain && domain !== senderDomain) {
         externalDomains.add(domain);
       }
@@ -165,6 +237,7 @@ function analyzeEmail({ sender, subject, message }) {
   }
 
   if (senderDomain && externalDomains.size > 0) {
+    score += 10;
     addFinding(
       findings,
       "External link domain",
@@ -176,6 +249,7 @@ function analyzeEmail({ sender, subject, message }) {
   score = Math.max(0, Math.min(100, score));
 
   let level;
+
   if (score >= 60) {
     level = "High";
   } else if (score >= 30) {
@@ -212,7 +286,48 @@ function analyzeEmail({ sender, subject, message }) {
   };
 }
 
-app.post("/api/analyze", (req, res) => {
+// Python ML API integration with a 10-second timeout.
+async function analyzeWithML(subject, message) {
+  try {
+    const controller = new AbortController();
+
+    const timeout = setTimeout(() => {
+      controller.abort();
+    }, 10000);
+
+    try {
+      const response = await fetch("http://127.0.0.1:8001/predict", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ subject, message }),
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        throw new Error("Python ML API returned an error.");
+      }
+
+      return await response.json();
+
+    } finally {
+      clearTimeout(timeout);
+    }
+
+  } catch (error) {
+    console.error("ML API connection error:", error.message);
+
+    return {
+      prediction: null,
+      classification: "Unavailable",
+      notice: "ML service is currently unavailable."
+    };
+  }
+}
+
+// Main email analysis endpoint.
+app.post("/api/analyze", async (req, res) => {
   const { sender, subject, message } = req.body || {};
 
   if (
@@ -236,10 +351,14 @@ app.post("/api/analyze", (req, res) => {
   }
 
   if (cleanSender.length > 254) {
-    return res.status(400).json({ error: "Sender address is too long." });
+    return res.status(400).json({
+      error: "Sender address is too long."
+    });
   }
 
-  const senderPattern = /^[^\s@]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
+  const senderPattern =
+    /^[^\s@]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
+
   if (!senderPattern.test(cleanSender)) {
     return res.status(400).json({
       error: "Please enter a valid sender email address."
@@ -247,11 +366,15 @@ app.post("/api/analyze", (req, res) => {
   }
 
   if (cleanSubject.length > 500) {
-    return res.status(400).json({ error: "Subject is too long." });
+    return res.status(400).json({
+      error: "Subject is too long."
+    });
   }
 
   if (cleanMessage.length > 50000) {
-    return res.status(400).json({ error: "Email message is too long." });
+    return res.status(400).json({
+      error: "Email message is too long."
+    });
   }
 
   try {
@@ -261,16 +384,26 @@ app.post("/api/analyze", (req, res) => {
       message: cleanMessage
     });
 
-    return res.json(result);
+    const mlResult = await analyzeWithML(
+      cleanSubject,
+      cleanMessage
+    );
+
+    return res.json({
+      ...result,
+      mlAnalysis: mlResult
+    });
+
   } catch (error) {
     console.error("Email analysis error:", error);
+
     return res.status(500).json({
       error: "An unexpected error occurred during email analysis."
     });
   }
 });
 
-// Check whether the required frontend files exist.
+// Check required frontend files.
 app.get("/api/check-files", (req, res) => {
   const fs = require("fs");
 
@@ -296,21 +429,21 @@ app.use((err, req, res, next) => {
   return next(err);
 });
 
-// Return JSON for unknown API endpoints.
-// Keep this AFTER all specific API routes.
+// JSON response for unknown API endpoints.
 app.use("/api", (req, res) => {
-  res.status(404).json({ error: "API endpoint not found." });
+  res.status(404).json({
+    error: "API endpoint not found."
+  });
 });
 
-
-// Serve a friendly page for unknown non-API routes.
+// Friendly response for unknown frontend routes.
 app.use((req, res) => {
-  res.status(404).send("Page not found. Open the ScamShield dashboard at /");
+  res.status(404).send(
+    "Page not found. Open the ScamShield dashboard at /"
+  );
 });
 
-
-
-
+// Start the Node.js server.
 app.listen(PORT, () => {
   console.log(`ScamShield server running at http://localhost:${PORT}`);
 });

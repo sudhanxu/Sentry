@@ -1,0 +1,21 @@
+SCAMSHIELD MODEL EVALUATION REPORT
+========================================
+
+Total emails: 68890
+Training samples: 55112
+Testing samples: 13778
+Accuracy: 99.38%
+
+Classification Report:
+              precision    recall  f1-score   support
+
+  Legitimate       0.99      0.99      0.99      6621
+        Spam       0.99      0.99      0.99      7157
+
+    accuracy                           0.99     13778
+   macro avg       0.99      0.99      0.99     13778
+weighted avg       0.99      0.99      0.99     13778
+
+Confusion Matrix:
+[[6582   39]
+ [  46 7111]]

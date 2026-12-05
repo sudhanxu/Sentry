@@ -39,11 +39,28 @@ function formatDate(value) {
   });
 }
 
+
 function riskClass(level) {
   const normalized = String(level || "").toLowerCase();
+
   if (normalized === "high") return "high";
   if (normalized === "medium") return "medium";
-  return "low";
+  if (normalized === "low") return "low";
+
+  return "unknown";
+}
+
+function riskBadge(level) {
+  const cssClass = riskClass(level);
+
+  if (cssClass === "unknown") {
+    return `<span class="risk-badge">Unavailable</span>`;
+  }
+
+  const label =
+    cssClass.charAt(0).toUpperCase() + cssClass.slice(1);
+
+  return `<span class="risk-badge ${cssClass}">${label}</span>`;
 }
 
 function riskBadge(level) {
@@ -56,6 +73,7 @@ function emptyRow(columns, message) {
   return `<tr><td colspan="${columns}" class="empty-state">${escapeHTML(message)}</td></tr>`;
 }
 
+
 function renderDashboard() {
   const history = getHistory();
 
@@ -65,33 +83,68 @@ function renderDashboard() {
   const low = document.getElementById("lowScans");
 
   if (total) total.textContent = history.length;
-  if (threats) threats.textContent =
-    history.filter(item => riskClass(item.level) !== "low").length;
-  if (high) high.textContent =
-    history.filter(item => riskClass(item.level) === "high").length;
-  if (low) low.textContent =
-    history.filter(item => riskClass(item.level) === "low").length;
+
+  if (threats) {
+    threats.textContent = history.filter(item =>
+      ["medium", "high"].includes(riskClass(item.level))
+    ).length;
+  }
+
+  if (high) {
+    high.textContent = history.filter(item =>
+      riskClass(item.level) === "high"
+    ).length;
+  }
+
+  if (low) {
+    low.textContent = history.filter(item =>
+      riskClass(item.level) === "low"
+    ).length;
+  }
+  const mlSpam = document.getElementById("mlSpamScans");
+
+if (mlSpam) {
+  mlSpam.textContent = history.filter(item =>
+    String(item.mlClassification || "").toLowerCase() === "spam"
+  ).length;
+}
 
   const recentRows = document.getElementById("recentScans");
   if (!recentRows) return;
 
   const recent = [...history]
-    .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+    .sort((a, b) =>
+      new Date(b.timestamp) - new Date(a.timestamp)
+    )
     .slice(0, 5);
 
   if (!recent.length) {
     recentRows.innerHTML = emptyRow(
-      5, "No scans yet. Analyze an email to get started."
+      6,
+      "No scans yet. Analyze an email to get started."
     );
     return;
   }
 
   recentRows.innerHTML = recent.map(item => `
     <tr>
-      <td class="subject-cell" title="${escapeHTML(item.subject)}">${escapeHTML(item.subject || "(No subject)")}</td>
-      <td>${escapeHTML(item.sender)}</td>
+      <td class="subject-cell"
+          title="${escapeHTML(item.subject)}">
+        ${escapeHTML(item.subject || "(No subject)")}
+      </td>
+
+      <td>${escapeHTML(item.sender || "—")}</td>
+
       <td>${riskBadge(item.level)}</td>
-      <td class="score-cell">${Number(item.score)}/100</td>
+
+      <td class="score-cell">
+        ${Number(item.score) || 0}/100
+      </td>
+
+      <td>
+        ${escapeHTML(item.mlClassification || "Unavailable")}
+      </td>
+
       <td>${escapeHTML(formatDate(item.timestamp))}</td>
     </tr>
   `).join("");
@@ -165,6 +218,66 @@ function showAnalysis(result) {
 
   document.getElementById("resultNotice").textContent =
     result.notice || "This is a pattern-based assessment, not a guarantee that the message is safe or fraudulent.";
+
+  // Display Machine Learning analysis.
+  let mlPanel = document.getElementById("mlAnalysisResult");
+
+  if (!mlPanel) {
+    mlPanel = document.createElement("div");
+    mlPanel.id = "mlAnalysisResult";
+    mlPanel.style.marginTop = "20px";
+    mlPanel.style.padding = "16px";
+    mlPanel.style.border = "1px solid #dbe3ef";
+    mlPanel.style.borderRadius = "12px";
+    mlPanel.style.background = "#f5f8fc";
+
+    document.getElementById("resultNotice").insertAdjacentElement(
+      "afterend",
+      mlPanel
+    );
+  }
+
+  const ml = result.mlAnalysis || {};
+  const classification = ml.classification || "Unavailable";
+
+const mlLabel = classification.toLowerCase();
+
+if (mlLabel === "spam") {
+  if (level === "high") {
+    summary.textContent =
+      "High risk: Both rule-based checks and the ML model flagged this email as suspicious. Avoid interacting with it.";
+  } else if (level === "medium") {
+    summary.textContent =
+      "Medium risk: Rule-based checks detected warning signs, and the ML model also classified this email as Spam. Verify it independently.";
+  } else {
+    summary.textContent =
+      "Review recommended: Rule-based checks found fewer warning signs, but the ML model classified this email as Spam. Treat it cautiously.";
+  }
+} else if (mlLabel === "legitimate") {
+  summary.textContent =
+    "The ML model classified this email as Legitimate. However, the rule-based risk assessment still applies. Verify suspicious indicators before trusting the email.";
+}
+
+
+  mlPanel.replaceChildren();
+
+  const mlHeading = document.createElement("h3");
+  mlHeading.textContent = "AI / Machine Learning Analysis";
+  mlHeading.style.marginBottom = "10px";
+
+  const mlResult = document.createElement("p");
+  mlResult.textContent =
+    "Classification: " + classification;
+
+  mlResult.style.fontWeight = "bold";
+
+  const mlNotice = document.createElement("p");
+  mlNotice.textContent =
+    ml.notice || "ML analysis information is unavailable.";
+
+  mlNotice.style.marginTop = "8px";
+
+  mlPanel.append(mlHeading, mlResult, mlNotice);
 }
 
 function initAnalyzer() {
@@ -214,6 +327,7 @@ function initAnalyzer() {
         timestamp: new Date().toISOString(),
         score: Number(result.score) || 0,
         level: riskClass(result.level),
+        mlClassification: result.mlAnalysis?.classification || "Unavailable",
         warnings: Array.isArray(result.warnings) ? result.warnings : [],
         advice: Array.isArray(result.advice) ? result.advice : [],
         notice: result.notice || ""
@@ -271,7 +385,9 @@ function initHistoryPage() {
 
     document.getElementById("historyTotal").textContent = history.length;
     document.getElementById("historyThreats").textContent =
-      history.filter(item => riskClass(item.level) !== "low").length;
+      history.filter(item =>
+        ["medium", "high"].includes(riskClass(item.level))
+      ).length;
     document.getElementById("historyLast").textContent =
       history.length ? formatDate(history[0].timestamp) : "—";
 
@@ -314,6 +430,7 @@ function initHistoryPage() {
       <div class="detail-row"><strong>Subject</strong><p>${escapeHTML(item.subject)}</p></div>
       <div class="detail-row"><strong>Sender</strong><p>${escapeHTML(item.sender)}</p></div>
       <div class="detail-row"><strong>Risk assessment</strong><p>${riskBadge(item.level)} &nbsp; ${Number(item.score)}/100</p></div>
+      <div class="detail-row"><strong>ML classification</strong><p>${escapeHTML(item.mlClassification || "Unavailable")}</p></div>
       <div class="detail-row"><strong>Date</strong><p>${escapeHTML(formatDate(item.timestamp))}</p></div>
       <div class="detail-row"><strong>Warnings</strong><ul>${warningItems}</ul></div>
       <div class="detail-row"><strong>Recommended next steps</strong><ul>${adviceItems}</ul></div>
@@ -400,130 +517,130 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // Screenshot / image text extraction for ScamShield
 document.addEventListener("DOMContentLoaded", () => {
-    const imageInput = document.getElementById("screenshotInput");
-    const preview = document.getElementById("screenshotPreview");
-    const extractButton = document.getElementById("extractScreenshotButton");
-    const status = document.getElementById("screenshotStatus");
+  const imageInput = document.getElementById("screenshotInput");
+  const preview = document.getElementById("screenshotPreview");
+  const extractButton = document.getElementById("extractScreenshotButton");
+  const status = document.getElementById("screenshotStatus");
 
-    // These fields already exist in analyzer.html.
-    const senderInput = document.getElementById("sender");
-    const subjectInput = document.getElementById("subject");
-    const messageInput = document.getElementById("message");
+  // These fields already exist in analyzer.html.
+  const senderInput = document.getElementById("sender");
+  const subjectInput = document.getElementById("subject");
+  const messageInput = document.getElementById("message");
 
-    if (
-        !imageInput ||
-        !preview ||
-        !extractButton ||
-        !status ||
-        !messageInput
-    ) {
-        return;
+  if (
+    !imageInput ||
+    !preview ||
+    !extractButton ||
+    !status ||
+    !messageInput
+  ) {
+    return;
+  }
+
+  let selectedImage = null;
+
+  imageInput.addEventListener("change", () => {
+    selectedImage = imageInput.files[0] || null;
+    preview.hidden = true;
+    preview.removeAttribute("src");
+    status.textContent = "";
+
+    if (!selectedImage) {
+      return;
     }
 
-    let selectedImage = null;
+    const allowedTypes = [
+      "image/png",
+      "image/jpeg",
+      "image/webp"
+    ];
 
-    imageInput.addEventListener("change", () => {
-        selectedImage = imageInput.files[0] || null;
-        preview.hidden = true;
-        preview.removeAttribute("src");
-        status.textContent = "";
+    if (!allowedTypes.includes(selectedImage.type)) {
+      status.textContent = "Please choose a PNG, JPG, or WEBP image.";
+      selectedImage = null;
+      imageInput.value = "";
+      return;
+    }
 
-        if (!selectedImage) {
-            return;
-        }
+    if (selectedImage.size > 8 * 1024 * 1024) {
+      status.textContent = "Image is too large. Choose an image under 8 MB.";
+      selectedImage = null;
+      imageInput.value = "";
+      return;
+    }
 
-        const allowedTypes = [
-            "image/png",
-            "image/jpeg",
-            "image/webp"
-        ];
+    preview.src = URL.createObjectURL(selectedImage);
+    preview.hidden = false;
+    status.textContent = "Image ready. Click Extract Text from Image.";
+  });
 
-        if (!allowedTypes.includes(selectedImage.type)) {
-            status.textContent = "Please choose a PNG, JPG, or WEBP image.";
-            selectedImage = null;
-            imageInput.value = "";
-            return;
-        }
+  extractButton.addEventListener("click", async () => {
+    if (!selectedImage) {
+      status.textContent = "Please choose an image first.";
+      return;
+    }
 
-        if (selectedImage.size > 8 * 1024 * 1024) {
-            status.textContent = "Image is too large. Choose an image under 8 MB.";
-            selectedImage = null;
-            imageInput.value = "";
-            return;
-        }
+    if (!window.Tesseract) {
+      status.textContent =
+        "OCR could not load. Check your internet connection and reload the page.";
+      return;
+    }
 
-        preview.src = URL.createObjectURL(selectedImage);
-        preview.hidden = false;
-        status.textContent = "Image ready. Click Extract Text from Image.";
-    });
+    extractButton.disabled = true;
+    status.textContent = "Reading text from your screenshot...";
 
-    extractButton.addEventListener("click", async () => {
-        if (!selectedImage) {
-            status.textContent = "Please choose an image first.";
-            return;
-        }
-
-        if (!window.Tesseract) {
-            status.textContent =
-                "OCR could not load. Check your internet connection and reload the page.";
-            return;
-        }
-
-        extractButton.disabled = true;
-        status.textContent = "Reading text from your screenshot...";
-
-        try {
-            const result = await window.Tesseract.recognize(
-                selectedImage,
-                "eng",
-                {
-                    logger: (progress) => {
-                        if (progress.status === "recognizing text") {
-                            const percent = Math.round(
-                                (progress.progress || 0) * 100
-                            );
-                            status.textContent =
-                                `Extracting text: ${percent}%`;
-                        }
-                    }
-                }
-            );
-
-            const extractedText = result.data.text.trim();
-
-            if (!extractedText) {
-                status.textContent =
-                    "No readable text found. Try a clearer screenshot.";
-                return;
+    try {
+      const result = await window.Tesseract.recognize(
+        selectedImage,
+        "eng",
+        {
+          logger: (progress) => {
+            if (progress.status === "recognizing text") {
+              const percent = Math.round(
+                (progress.progress || 0) * 100
+              );
+              status.textContent =
+                `Extracting text: ${percent}%`;
             }
-
-            // Put the extracted text into the existing email analyzer.
-            messageInput.value = extractedText;
-
-            // Supply placeholders only if these fields are empty.
-            if (senderInput && !senderInput.value.trim()) {
-                senderInput.value = "unknown@example.com";
-            }
-
-            if (subjectInput && !subjectInput.value.trim()) {
-                subjectInput.value = "Screenshot analysis";
-            }
-
-            status.textContent =
-                "Text extracted. Review it below, then click Analyze Email.";
-
-            messageInput.scrollIntoView({
-                behavior: "smooth",
-                block: "center"
-            });
-
-            messageInput.focus();
-        } catch (error) {
-            console.error("Screenshot OCR error:", error);
-            status.textContent =
-                "Could not read this image. Try another screenshot.";
-        } finally {
-            extractButton.disabled = false;
+          }
         }
-    });
+      );
+
+      const extractedText = result.data.text.trim();
+
+      if (!extractedText) {
+        status.textContent =
+          "No readable text found. Try a clearer screenshot.";
+        return;
+      }
+
+      // Put the extracted text into the existing email analyzer.
+      messageInput.value = extractedText;
+
+      // Supply placeholders only if these fields are empty.
+      if (senderInput && !senderInput.value.trim()) {
+        senderInput.value = "unknown@example.com";
+      }
+
+      if (subjectInput && !subjectInput.value.trim()) {
+        subjectInput.value = "Screenshot analysis";
+      }
+
+      status.textContent =
+        "Text extracted. Review it below, then click Analyze Email.";
+
+      messageInput.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+
+      messageInput.focus();
+    } catch (error) {
+      console.error("Screenshot OCR error:", error);
+      status.textContent =
+        "Could not read this image. Try another screenshot.";
+    } finally {
+      extractButton.disabled = false;
+    }
+  });
 });

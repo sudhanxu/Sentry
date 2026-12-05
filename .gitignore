@@ -17,3 +17,16 @@ Thumbs.db
 
 # Editor settings
 .vscode/
+
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# ML training datasets
+ML_Model/dataset/
+
+# Python virtual environments
+.venv/
+venv/
+
