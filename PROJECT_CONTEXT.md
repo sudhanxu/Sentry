@@ -1,8 +1,8 @@
 
-# ScamShield — Project Context
+# Sentry — Project Context
 
 ## 1. Project Overview
-- Project Name: ScamShield
+- Project Name: Sentry
 - Project Type: Minor Project
 - Purpose: Email Security
 - Main Goal: Detect spam and phishing emails.

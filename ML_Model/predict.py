@@ -10,7 +10,7 @@ MODEL_PATH = os.path.join(
 model = joblib.load(MODEL_PATH)
 
 print("================================")
-print("       SCAMSHIELD AI TEST")
+print("       SENTRY AI TEST")
 print("================================")
 
 while True:

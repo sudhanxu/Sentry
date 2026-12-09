@@ -135,7 +135,7 @@ display.plot(
     values_format="d"
 )
 
-plt.title("ScamShield - Confusion Matrix")
+plt.title("Sentry - Confusion Matrix")
 plt.tight_layout()
 
 plt.savefig(
@@ -157,7 +157,7 @@ plt.bar(
     label_counts.values
 )
 
-plt.title("ScamShield - Dataset Distribution")
+plt.title("Sentry - Dataset Distribution")
 plt.xlabel("Email Category")
 plt.ylabel("Number of Emails")
 
@@ -206,7 +206,7 @@ plt.xticks(list(x), ["Precision", "Recall", "F1-score"])
 plt.ylim(0, 1.05)
 
 plt.ylabel("Score")
-plt.title("ScamShield - Model Performance")
+plt.title("Sentry - Model Performance")
 
 plt.legend()
 plt.tight_layout()
@@ -226,8 +226,7 @@ report_path = os.path.join(
 )
 
 with open(report_path, "w", encoding="utf-8") as file:
-    file.write("SCAMSHIELD MODEL EVALUATION REPORT\n")
-    file.write("=" * 40 + "\n\n")
+    file.write("SENTRY MODEL EVALUATION REPORT\n")
 
     file.write(f"Total emails: {len(data)}\n")
     file.write(f"Training samples: {len(X_train)}\n")

@@ -15,7 +15,7 @@ MODEL_PATH = os.path.join(
 
 model = joblib.load(MODEL_PATH)
 
-app = FastAPI(title="ScamShield ML API")
+app = FastAPI(title="Sentry ML API")
 
 
 class EmailRequest(BaseModel):
@@ -27,7 +27,7 @@ class EmailRequest(BaseModel):
 def health():
     return {
         "status": "ok",
-        "service": "ScamShield ML Model"
+        "service": "Sentry ML Model"
     }
 
 

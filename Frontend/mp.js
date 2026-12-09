@@ -1,7 +1,7 @@
 
 "use strict";
 
-const HISTORY_KEY = "scamshieldHistory";
+const HISTORY_KEY = "sentryHistory";
 
 function getHistory() {
   try {
@@ -494,7 +494,7 @@ function initHistoryPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "scamshield-scan-history.csv";
+    link.download = "sentry-scan-history.csv";
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -515,7 +515,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-// Screenshot / image text extraction for ScamShield
+// Screenshot / image text extraction for Sentry
 document.addEventListener("DOMContentLoaded", () => {
   const imageInput = document.getElementById("screenshotInput");
   const preview = document.getElementById("screenshotPreview");
