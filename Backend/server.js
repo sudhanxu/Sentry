@@ -1,5 +1,6 @@
 
 "use strict";
+const ML_API_URL = process.env.ML_API_URL || "http://127.0.0.1:8001";
 
 const express = require("express");
 const path = require("path");
@@ -33,7 +34,7 @@ app.get("/", (req, res) => {
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
-    service: "ScamShield API",
+    service: "Sentry API",
     timestamp: new Date().toISOString()
   });
 });
@@ -282,7 +283,7 @@ function analyzeEmail({ sender, subject, message }) {
     level,
     warnings,
     advice,
-    notice: "ScamShield uses configurable pattern-based checks. This score is an estimate, not proof of fraud or safety."
+    notice: "Sentry uses configurable pattern-based checks. This score is an estimate, not proof of fraud or safety."
   };
 }
 
@@ -296,7 +297,7 @@ async function analyzeWithML(subject, message) {
     }, 10000);
 
     try {
-      const response = await fetch("http://127.0.0.1:8001/predict", {
+    const response = await fetch(`${ML_API_URL}/predict`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -439,11 +440,11 @@ app.use("/api", (req, res) => {
 // Friendly response for unknown frontend routes.
 app.use((req, res) => {
   res.status(404).send(
-    "Page not found. Open the ScamShield dashboard at /"
+    "Page not found. Open the Sentry dashboard at /"
   );
 });
 
 // Start the Node.js server.
 app.listen(PORT, () => {
-  console.log(`ScamShield server running at http://localhost:${PORT}`);
+  console.log(`Sentry server running at http://localhost:${PORT}`);
 });
